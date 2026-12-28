@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Messerschmitt Bf 109 A · 6-15</title>
+    <link rel="icon" href="../cube.svg" />
+    <meta
+      name="description"
+      content="Inspect the Bf 109 A in 3D, from the wing panels to the individual fasteners."
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #b9c3c6;
+        color: #202728;
+        font:
+          14px system-ui,
+          sans-serif;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      .inspecting header {
+        display: none;
+      }
+      .inspecting .hint {
+        visibility: hidden;
+      }
+      header {
+        position: fixed;
+        top: 26px;
+        left: 32px;
+        pointer-events: none;
+      }
+      h1 {
+        font-size: clamp(21px, 2.4vw, 36px);
+        letter-spacing: -0.043em;
+        font-weight: 600;
+        margin: 5px 0;
+      }
+      small {
+        font:
+          600 11px ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+      }
+      nav,
+      details[open] {
+        background: #182021ed;
+        box-shadow: 0 6px 24px #101e2122;
+        color: #fff;
+        border-radius: 12px;
+        padding: 8px;
+        backdrop-filter: blur(12px);
+      }
+      footer {
+        position: fixed;
+        bottom: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 96vw;
+        text-align: center;
+        width: max-content;
+      }
+      nav,
+      section {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 3px;
+      }
+      section + section {
+        padding-left: 7px;
+        margin-left: 4px;
+        border-left: 1px solid #ffffff36;
+      }
+      button,
+      summary {
+        font: 500 13px system-ui;
+        cursor: pointer;
+        border: none;
+        background: none;
+        border-radius: 6px;
+        color: inherit;
+        padding: 8px 10px;
+      }
+      button:hover,
+      summary:hover {
+        background: #ffffff24;
+      }
+      [aria-pressed="true"] {
+        color: #102020;
+        background: #e8c889;
+      }
+      [aria-pressed="true"]:hover {
+        background: #f6daa4;
+      }
+      .hint {
+        font-size: 12px;
+        color: #fff;
+        margin: 0 0 11px;
+        text-shadow: 0 1px 5px #000;
+      }
+      details {
+        position: fixed;
+        top: 24px;
+        right: 26px;
+        max-width: min(350px, 94vw);
+        line-height: 1.55;
+      }
+      details[open] {
+        padding: 12px 20px;
+        max-height: 70vh;
+        overflow: auto;
+      }
+      summary {
+        background: #ffffff4d;
+      }
+      details[open] summary {
+        background: none;
+        padding: 4px 0;
+        color: #e8c889;
+      }
+      a {
+        color: #e8c889;
+      }
+      @media (max-width: 900px) {
+        section + section {
+          border: 0;
+          margin: 0;
+          padding: 0;
+        }
+        button {
+          padding: 6px 8px;
+        }
+        footer {
+          bottom: 9px;
+        }
+        header {
+          left: 15px;
+          top: 15px;
+        }
+        details {
+          right: 12px;
+          top: 12px;
+        }
+        .hint {
+          display: none;
+        }
+        small {
+          font-size: 9px;
+        }
+      }
+      @media (max-width: 550px) {
+        nav {
+          flex-direction: column;
+        }
+        button {
+          font-size: 12px;
+          padding: 5px 7px;
+        }
+        h1 {
+          font-size: 18px;
+        }
+      }
+
+      body {
+        font-family: "Helvetica Neue", Arial, sans-serif;
+      }
+      header {
+        top: 84px;
+        left: 32px;
+      }
+      header,
+      details,
+      footer,
+      .back,
+      .error {
+        z-index: 1;
+      }
+      .back,
+      details:not([open]) summary {
+        background: #faf9f5e8;
+        color: #1c2523;
+        border-radius: 8px;
+        font:
+          600 14px "Helvetica Neue",
+          Arial,
+          sans-serif;
+        padding: 11px 15px;
+        box-shadow: 0 1px 5px #1c25231a;
+      }
+      .back {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        position: fixed;
+        top: 24px;
+        left: 32px;
+        text-decoration: none;
+      }
+      .back:hover,
+      details:not([open]) summary:hover {
+        background: #fff;
+      }
+      details[open] {
+        z-index: 3;
+        max-height: calc(100dvh - 60px);
+      }
+      details[open] a,
+      details[open] summary {
+        color: #ffb19a;
+      }
+      [aria-pressed="true"],
+      [aria-pressed="true"]:hover {
+        background: #f86c42;
+        color: #1c1613;
+      }
+      .error {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        text-align: center;
+        padding: 20px;
+        background: #faf9f5;
+      }
+      .error a {
+        color: inherit;
+      }
+      .offline .online,
+      .failed footer,
+      .failed header {
+        display: none;
+      }
+      @media (max-width: 900px) {
+        .back {
+          left: 15px;
+          top: 12px;
+        }
+        header {
+          top: 65px;
+        }
+      }
+      @media (max-height: 560px) {
+        header,
+        .hint {
+          display: none;
+        }
+        footer {
+          bottom: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="back online" href="../"
+      ><svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path d="M1 8h14M7 2 1 8l6 6" /></svg
+      >3D Objects</a
+    >
+    <header>
+      <small data-en="J/88 · Spain / 1937"
+        >J/88 &nbsp; · &nbsp; España &nbsp; / &nbsp; 1937</small
+      >
+      <h1>Messerschmitt Bf 109 A</h1>
+      <small>«Anton» &nbsp; · &nbsp; 6-15</small>
+    </header>
+    <details>
+      <summary data-en="Model info">Ficha técnica</summary>
+      <p lang="en">
+        Condor Legion · J/88<br />Junkers Jumo 210 · Inverted V12<br />Two-bladed
+        fixed-pitch wooden propeller<br />Wingspan 9.87 m<br />Approximate
+        length 8.56 m
+      </p>
+      <p lang="es">
+        Legión Cóndor · J/88<br />Junkers Jumo 210 · V12 invertido<br />Hélice
+        bipala de madera de paso fijo<br />Envergadura de la maqueta de 9,87
+        m<br />Longitud aproximada de 8,56 m
+      </p>
+      <p id="counts"></p>
+      <p lang="en">
+        Based on
+        <a
+          href="https://asisbiz.com/il2/Bf-109D/Condor.html"
+          target="_blank"
+          rel="noopener"
+          >photos from Bujaraloz</a
+        >
+        and a
+        <a
+          href="https://commons.wikimedia.org/wiki/File:Messerschmitt_Bf_109_B-1.jpg"
+          target="_blank"
+          rel="noopener"
+          >B-1 profile drawing</a
+        >. The silver finish and fastener layout are estimates.
+      </p>
+      <p lang="es">
+        Reconstrucción visual según las
+        <a
+          href="https://asisbiz.com/il2/Bf-109D/Condor.html"
+          target="_blank"
+          rel="noopener"
+          >fotos de Bujaraloz</a
+        >. Las uniones se han estimado con ayuda de un
+        <a
+          href="https://commons.wikimedia.org/wiki/File:Messerschmitt_Bf_109_B-1.jpg"
+          target="_blank"
+          rel="noopener"
+          >perfil del B-1</a
+        >. El tono plateado es interpretativo.
+      </p>
+      <p
+        data-en="Double-click a part to inspect it. Press Esc or ¾ to return to the full aircraft."
+      >
+        Doble clic para acercarte a una pieza. Pulsa Esc o ¾ para recuperar la
+        vista general.
+      </p>
+      <p class="online">
+        <a href="Bf109-A.html" download data-en="Download offline viewer"
+          >Descargar visor sin conexión</a
+        >
+      </p>
+    </details>
+    <footer>
+      <p
+        class="hint"
+        data-en="Drag to orbit  ·  Scroll to zoom  ·  Double-click to inspect"
+      >
+        Arrastra para orbitar &nbsp; · &nbsp; Rueda para acercar &nbsp; · &nbsp;
+        Doble clic para inspeccionar
+      </p>
+      <nav>
+        <section aria-label="Vistas">
+          <button data-view="34" aria-pressed="true">¾</button>
+          <button data-view="side" data-en="Side">Lateral</button
+          ><button data-view="front" data-en="Front">Frontal</button
+          ><button data-view="top" data-en="Top">Planta</button>
+        </section>
+        <section aria-label="Detalles">
+          <button data-view="motor" data-en="Engine">Motor</button
+          ><button data-view="cabina" data-en="Cockpit">Cabina</button
+          ><button data-view="ala" data-en="Wing">Ala</button
+          ><button data-view="rueda" data-en="Gear">Tren</button
+          ><button data-view="remaches" data-en="Rivets">Remaches</button>
+        </section>
+        <section aria-label="Animación">
+          <button id="btn-prop" data-en="Propeller">Hélice</button
+          ><button id="btn-rotate" data-en="Rotate">Girar</button
+          ><button id="btn-flight" data-en="Flight">En vuelo</button>
+        </section>
+      </nav>
+    </footer>
+    <div class="error" hidden>
+      <p
+        data-en="The viewer could not start. Check that WebGL 2 is enabled in your browser."
+      >
+        No se pudo iniciar el visor. Comprueba que WebGL 2 esté activado en tu
+        navegador.
+      </p>
+      <a class="online" href="preview.png" data-en="See the aircraft preview"
+        >Ver imagen de la maqueta</a
+      >
+    </div>
+    <noscript
+      >Enable JavaScript for the 3D viewer. Activa JavaScript para ver la
+      maqueta.</noscript
+    >
+    <script>
+      const lang =
+        new URLSearchParams(location.search).get("lang") ||
+        (navigator.language.startsWith("es") ? "es" : "en");
+      const english = lang !== "es";
+      document.documentElement.lang = english ? "en" : "es";
+      if (location.protocol === "file:") document.body.classList.add("offline");
+      document.querySelector(".back").href =
+        "../?lang=" + document.documentElement.lang;
+      for (const p of document.querySelectorAll("p[lang]"))
+        p.hidden = p.lang !== document.documentElement.lang;
+      if (english) {
+        for (const node of document.querySelectorAll("[data-en]"))
+          node.textContent = node.dataset.en;
+        document
+          .querySelectorAll("section")
+          .forEach((el, i) =>
+            el.setAttribute("aria-label", ["Views", "Details", "Animation"][i]),
+          );
+      }
+      function viewerFailed() {
+        document.body.classList.add("failed");
+        document.querySelector(".error").hidden = false;
+      }
+      window.addEventListener("error", viewerFailed, { once: true });
+    </script>
+    <script src="viewer.min.js" onerror="viewerFailed()"></script>
+  </body>
+</html>
